@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+  </head>
+  <body>
+    <!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Misi Investor Muda: Menumbuhkan Mimpi</title>
+  <style>
+    /* =========================================================================
+       1. VARIABEL TEMA & TATA LETAK CANVAS 16:9 (OFFLINE, TANPA LIBRARY LUAR)
+       ========================================================================= */
+    :root {
+      --bg-outer: #0f172a;
+      --bg-canvas: linear-gradient(180deg, #e0f2fe 0%, #f0fdf4 65%, #dcfce7 100%);
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --primary-soft: #ccfbf1;
+      --accent: #f59e0b;
+      --accent-dark: #b45309;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --text-main: #1e293b;
+      --text-muted: #475569;
+      --surface: rgba(255, 255, 255, 0.96);
+      --border: #cbd5e1;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: var(--bg-outer);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      overflow: hidden;
+    }
+
+    /* Frame Utama 16:9 Responsif */
+    #app-canvas {
+      width: min(96vw, calc(96vh * 16 / 9));
+      aspect-ratio: 16 / 9;
+      background: var(--bg-canvas);
+      border-radius: 20px;
+      border: 4px solid #334155;
+      box-shadow: 0 24px 55px rgba(0, 0, 0, 0.5);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      color: var(--text-main);
+    }
+
+    /* Animasi Awan Latar & Transisi */
+    .cloud {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.78);
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 0;
+      animation: moveCloud 34s linear infinite;
+    }
+    .cloud-1 { width: 150px; height: 42px; top: 9%; left: -170px; }
+    .cloud-2 { width: 210px; height: 52px; top: 20%; left: -240px; animation-duration: 46s; animation-delay: 8s; }
+
+    @keyframes moveCloud {
+      from { transform: translateX(0); }
+      to { transform: translateX(1500px); }
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes wrongShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    .shake-anim { animation: wrongShake 0.32s ease; }
+
+    /* =========================================================================
+       2. TOP HUD BAR (SKOR, NYAWA/BATAS PERCOBAAN, AKURASI, AUDIO)
+       ========================================================================= */
+    #top-hud {
+      position: relative;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.93);
+      color: #f8fafc;
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 2px solid #334155;
+      font-size: clamp(11px, 1vw, 13.5px);
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .hud-pill.poin { background: rgba(245, 158, 11, 0.22); border-color: #f59e0b; color: #fde68a; }
+    .hud-pill.nyawa { background: rgba(220, 38, 38, 0.22); border-color: #f87171; color: #fecaca; }
+    .hud-pill.akurasi { background: rgba(22, 163, 74, 0.22); border-color: #4ade80; color: #bbf7d0; }
+
+    .btn-hud {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .btn-hud:hover { background: rgba(255, 255, 255, 0.26); }
+
+    /* =========================================================================
+       3. LAYAR & KOMPONEN UI UMUM
+       ========================================================================= */
+    .screen {
+      position: relative;
+      z-index: 10;
+      flex: 1;
+      display: none;
+      padding: clamp(12px, 1.5vw, 20px);
+      overflow-y: auto;
+      animation: fadeSlide 0.28s ease;
+    }
+    .screen.active { display: flex; flex-direction: column; }
+
+    .panel {
+      background: var(--surface);
+      border-radius: 18px;
+      padding: clamp(12px, 1.4vw, 18px);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+      border: 1px solid #e2e8f0;
+    }
+
+    .badge-tag {
+      display: inline-block;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 5px;
+      letter-spacing: 0.3px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 11px;
+      padding: 9px 16px;
+      font-weight: 700;
+      font-size: clamp(12px, 1vw, 13.5px);
+      cursor: pointer;
+      transition: transform 0.14s, background 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 3px 0 var(--primary-dark); }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-accent { background: var(--accent); color: #0f172a; box-shadow: 0 3px 0 var(--accent-dark); }
+    .btn-accent:hover { background: #fbbf24; }
+    .btn-outline { background: #fff; color: var(--text-main); border: 2px solid var(--border); }
+    .btn-outline:hover { background: #f1f5f9; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .pos-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      border-bottom: 2px solid #e2e8f0;
+      gap: 10px;
+    }
+
+    /* =========================================================================
+       4. TITLE SCREEN & FORM IDENTITAS SISWA
+       ========================================================================= */
+    .title-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 16px;
+      height: 100%;
+    }
+
+    .story-banner {
+      background: #f8fafc;
+      border-left: 4px solid var(--accent);
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: clamp(11.5px, 1vw, 13px);
+      line-height: 1.45;
+      margin: 8px 0;
+    }
+
+    .info-list {
+      font-size: clamp(11px, 0.95vw, 12.5px);
+      color: var(--text-muted);
+      padding-left: 18px;
+      line-height: 1.45;
+    }
+
+    .form-group { margin-bottom: 9px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+    .input-ctrl {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      font-size: 13px;
+      outline: none;
+    }
+    .input-ctrl:focus { border-color: var(--primary); }
+
+    .sync-badge {
+      margin-top: 7px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      display: inline-block;
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .sync-badge.ok { background: #dcfce7; color: #166534; }
+    .sync-badge.warn { background: #fef3c7; color: #92400e; }
+
+    /* =========================================================================
+       5. MAIN MAP KOTA NUSA CUAN & POHON MIMPI KALA
+       ========================================================================= */
+    .map-grid {
+      display: grid;
+      grid-template-columns: 0.72fr 1.48fr;
+      gap: 15px;
+      height: 100%;
+    }
+
+    .tree-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      background: linear-gradient(180deg, #ffffff 0%, #ecfdf5 100%);
+    }
+
+    .pos-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      align-content: center;
+    }
+
+    .pos-card {
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.16s, border-color 0.16s;
+    }
+    .pos-card.open { border-color: var(--primary); cursor: pointer; }
+    .pos-card.open:hover { transform: translateY(-3px); }
+    .pos-card.done { border-color: var(--success); background: #f0fdf4; cursor: pointer; }
+    .pos-card.locked { opacity: 0.62; background: #f1f5f9; cursor: not-allowed; }
+
+    /* =========================================================================
+       6. POS 1 - POS 5 AKTIVITAS INTERAKTIF
+       ========================================================================= */
+    .card-pool {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      min-height: 46px;
+      padding: 7px;
+      border-radius: 12px;
+      border: 2px dashed #94a3b8;
+      background: #f1f5f9;
+      margin-bottom: 8px;
+    }
+
+    .drag-chip {
+      background: #fff;
+      border: 2px solid var(--primary);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: grab;
+      user-select: none;
+    }
+    .drag-chip.selected { background: var(--accent); border-color: var(--accent-dark); }
+
+    .drop-zones {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      flex: 1;
+      margin-bottom: 8px;
+    }
+
+    .drop-col {
+      background: #fff;
+      border: 2px dashed #64748b;
+      border-radius: 13px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-height: 130px;
+    }
+    .drop-col h4 { font-size: 12.5px; text-align: center; padding-bottom: 4px; border-bottom: 1px solid #e2e8f0; }
+
+    .hotspot-map {
+      position: relative;
+      flex: 1;
+      background: linear-gradient(180deg, #bae6fd 0%, #bbf7d0 48%, #86efac 100%);
+      border-radius: 15px;
+      border: 2px solid var(--primary);
+      overflow: hidden;
+      min-height: 245px;
+    }
+
+    .hotspot-btn {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: #fff;
+      border: 2.5px solid var(--primary);
+      border-radius: 12px;
+      padding: 7px 10px;
+      cursor: pointer;
+      text-align: center;
+      box-shadow: 0 5px 12px rgba(0, 0, 0, 0.16);
+      transition: transform 0.15s;
+    }
+    .hotspot-btn:hover { transform: translate(-50%, -55%) scale(1.05); }
+    .hotspot-btn.visited { background: #dcfce7; border-color: var(--success); }
+
+    .split-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; flex: 1; }
+
+    .match-row {
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 8px;
+      align-items: center;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 9px;
+      margin-bottom: 6px;
+      font-size: 12px;
+    }
+
+    .slider-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 7px;
+      font-size: 12px;
+    }
+
+    .sim-console {
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 14px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-size: 12.5px;
+    }
+
+    .options-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    /* =========================================================================
+       7. LAYAR AKHIR & MODAL UMPAN BALIK SI BIJAK
+       ========================================================================= */
+    .summary-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 9px 0; }
+    .kpi-box { background: #f1f5f9; border: 1px solid var(--border); border-radius: 11px; padding: 8px; text-align: center; }
+    .kpi-box strong { display: block; font-size: 17px; color: var(--primary-dark); }
+    .kpi-box span { font-size: 11px; color: var(--text-muted); }
+
+    #modal-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.66);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 16px;
+    }
+    #modal-overlay.show { display: flex; }
+
+    .modal-box {
+      background: #fff;
+      max-width: 490px;
+      width: 100%;
+      border-radius: 18px;
+      padding: 18px;
+      border-top: 6px solid var(--primary);
+      box-shadow: 0 20px 42px rgba(0, 0, 0, 0.35);
+    }
+    .modal-box.error { border-top-color: var(--danger); }
+    .modal-box.success { border-top-color: var(--success); }
+  </style>
+</head>
+<body>
+  <div id="app-canvas">
+    <div class="cloud cloud-1"></div>
+    <div class="cloud cloud-2"></div>
+
+    <!-- HUD ATAS -->
+    <header id="top-hud">
+      <div class="hud-group">
+        <strong style="color:#5eead4;">?? Misi Investor Muda</strong>
+        <span class="hud-pill" id="hud-siswa">?? Belum Masuk</span>
+      </div>
+      <div class="hud-group">
+        <div class="hud-pill poin">?? <span id="hud-poin">0</span> Poin</div>
+        <div class="hud-pill nyawa">?? <span id="hud-nyawa">5</span>/5</div>
+        <div class="hud-pill akurasi">?? <span id="hud-akurasi">100%</span></div>
+        <button class="btn-hud" id="btn-audio" onclick="toggleAudio()">?? Suara</button>
+      </div>
+    </header>
+
+    <!-- LAYAR 0: TITLE SCREEN & FORM IDENTITAS SISWA -->
+    <section id="screen-title" class="screen active">
+      <div class="title-grid">
+        <div class="panel" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <span class="badge-tag">EKONOMI · FASE E / KELAS X · 2026</span>
+            <h1 style="font-size:clamp(20px, 2.3vw, 31px); line-height:1.15;">
+              Misi Investor Muda: <span style="color:var(--primary);">Menumbuhkan Mimpi</span>
+            </h1>
+            <div class="story-banner">
+              <strong>?? Latar Cerita:</strong> Di Kota Nusa Cuan, pelajar bernama <strong>Kala</strong> memenangkan hadiah lomba <strong>Rp10.000.000</strong> dan ingin membeli <strong>laptop usaha desain dalam 2 tahun</strong>. Dampingi Kala bersama <strong>Si Bijak</strong> ?? melewati 5 pos hingga <em>Pohon Mimpi</em> berbuah!
+            </div>
+            <p style="font-size:12px; font-weight:700; margin-bottom:4px;">?? Petunjuk &amp; Capaian Pembelajaran:</p>
+            <ul class="info-list">
+              <li>Selesaikan 5 pos berurutan: konsep dasar (konsumsi, menabung, investasi, inflasi), jenis instrumen, risiko &amp; imbal hasil, diversifikasi, serta prinsip <strong>2L (Legal &amp; Logis)</strong> + OJK.</li>
+              <li>Setiap kesalahan mengurangi <strong>1 ?? Nyawa</strong>, <strong>25 Poin</strong>, dan memengaruhi <strong>Akurasi Akhir</strong>.</li>
+            </ul>
+          </div>
+          <div style="font-size:11px; color:var(--text-muted); border-top:1px solid #e2e8f0; padding-top:6px;">
+            Pengembang: <strong>Ni Nengah Dian Puspayani</strong> · Durasi: ±20–30 menit
+          </div>
+        </div>
+
+        <div class="panel" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <h3 style="font-size:16px; color:var(--primary-dark); margin-bottom:4px;">?? Identitas Siswa &amp; Rekap Spreadsheet</h3>
+            <p style="font-size:11.5px; color:var(--text-muted); margin-bottom:9px;">
+              Isi datamu terlebih dahulu. Pembukaan website dan skor akhir otomatis tercatat ke Google Spreadsheet.
+            </p>
+            <div class="form-group">
+              <label for="inp-nama">Nama Lengkap Siswa *</label>
+              <input type="text" id="inp-nama" class="input-ctrl" placeholder="Contoh: Ni Putu Ayu Lestari" />
+            </div>
+            <div class="form-group">
+              <label for="inp-kelas">Kelas *</label>
+              <input type="text" id="inp-kelas" class="input-ctrl" placeholder="Contoh: X Ekonomi 1" />
+            </div>
+            <div class="form-group">
+              <label for="inp-absen">Nomor Absen *</label>
+              <input type="number" id="inp-absen" class="input-ctrl" placeholder="Contoh: 12" min="1" max="60" />
+            </div>
+          </div>
+          <div>
+            <button class="btn btn-primary" style="width:100%; padding:11px;" onclick="mulaiMisi()">
+              ?? Mulai Misi ke Kota Nusa Cuan
+            </button>
+            <div style="text-align:center;">
+              <span class="sync-badge" id="badge-awal">?? Siap Terhubung ke Google Sheets</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LAYAR 1: MAIN MAP KOTA NUSA CUAN & POHON MIMPI -->
+    <section id="screen-map" class="screen">
+      <div class="map-grid">
+        <div class="panel tree-box">
+          <div>
+            <span class="badge-tag">PROGRES MIMPI KALA</span>
+            <h3 style="font-size:15px;">?? Pohon Mimpi</h3>
+            <p style="font-size:11px; color:var(--text-muted);">Target: Laptop Usaha Desain (2 Tahun)</p>
+          </div>
+          <svg viewBox="0 0 220 190" style="width:100%; max-height:190px;">
+            <ellipse cx="110" cy="175" rx="80" ry="11" fill="#86efac" />
+            <path d="M104 173 L107 120 L113 120 L116 173 Z" fill="#78350f" />
+            <g id="tree-leaves"><circle cx="110" cy="118" r="18" fill="#22c55e" /></g>
+            <g id="tree-fruits" opacity="0">
+              <circle cx="84" cy="84" r="7" fill="#f59e0b" />
+              <circle cx="136" cy="84" r="7" fill="#f59e0b" />
+              <text x="110" y="102" text-anchor="middle" font-size="22">??</text>
+            </g>
+          </svg>
+          <div style="width:100%;">
+            <p id="tree-status" style="font-size:11.5px; font-weight:700; color:var(--primary-dark); margin-bottom:7px;">
+              Tahap 0/5: Benih Ditanam
+            </p>
+            <button id="btn-selesai-misi" class="btn btn-accent" style="width:100%;" disabled onclick="bukaLayarAkhir()">
+              ?? Lihat Skor &amp; Lencana Akhir
+            </button>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <div>
+              <h2 style="font-size:17px;">??? Peta Kota Nusa Cuan (5 Pos)</h2>
+              <p style="font-size:11.5px; color:var(--text-muted);">Pos berikutnya terbuka otomatis setelah pos sebelumnya tuntas.</p>
+            </div>
+            <span class="sync-badge ok" id="badge-peta">? Tercatat</span>
+          </div>
+          <div class="pos-cards" id="grid-pos"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- POS 1: PETA IMPIAN (DRAG & DROP + TUJUAN KEUANGAN) -->
+    <section id="screen-pos1" class="screen">
+      <div class="panel" style="height:100%; display:flex; flex-direction:column;">
+        <div class="pos-header">
+          <div>
+            <span class="badge-tag">POS 1 · DRAG &amp; DROP</span>
+            <h3 style="font-size:15.5px;">?? Peta Impian: Konsumsi, Menabung, Investasi &amp; Inflasi</h3>
+          </div>
+          <button class="btn btn-outline" onclick="gantiLayar('screen-map')">? Peta</button>
+        </div>
+        <div class="card-pool" id="pos1-pool" ondragover="allowDrop(event)" ondrop="dropCard(event, 'pool')"></div>
+        <div class="drop-zones">
+          <div class="drop-col" data-kat="konsumsi" ondragover="allowDrop(event)" ondrop="dropCard(event, 'konsumsi')" onclick="tapZone('konsumsi')">
+            <h4>??? Konsumsi</h4>
+          </div>
+          <div class="drop-col" data-kat="menabung" ondragover="allowDrop(event)" ondrop="dropCard(event, 'menabung')" onclick="tapZone('menabung')">
+            <h4>?? Menabung</h4>
+          </div>
+          <div class="drop-col" data-kat="investasi" ondragover="allowDrop(event)" ondrop="dropCard(event, 'investasi')" onclick="tapZone('investasi')">
+            <h4>?? Investasi</h4>
+          </div>
+        </div>
+        <div style="background:#fffbeb; border:1px solid #fcd34d; border-radius:11px; padding:8px 12px; display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px;">
+          <span><strong>Tujuan Kala (beli laptop dalam 2 tahun &amp; jaga nilai uang dari inflasi):</strong></span>
+          <div style="display:flex; gap:8px;">
+            <select id="pos1-tujuan" class="input-ctrl" style="padding:5px 8px; width:auto; font-size:12px;">
+              <option value="">-- Pilih Jangka Waktu --</option>
+              <option value="pendek">Jangka Pendek (&lt; 1 tahun)</option>
+              <option value="panjang">Jangka Menengah–Panjang (2 tahun)</option>
+            </select>
+            <button class="btn btn-primary" onclick="cekPos1()">? Periksa</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- POS 2: JELAJAH KOTA INVESTASI (FIND THE HOTSPOT) -->
+    <section id="screen-pos2" class="screen">
+      <div class="panel" style="height:100%; display:flex; flex-direction:column;">
+        <div class="pos-header">
+          <div>
+            <span class="badge-tag">POS 2 · FIND THE HOTSPOT</span>
+            <h3 style="font-size:15.5px;">??? Jelajah Kota Investasi (Ketuk 5 Bangunan)</h3>
+          </div>
+          <button class="btn btn-outline" onclick="gantiLayar('screen-map')">? Peta</button>
+        </div>
+        <div class="split-2" style="grid-template-columns:1.35fr 0.85fr;">
+          <div class="hotspot-map">
+            <button class="hotspot-btn" id="spot-bank" style="top:26%; left:20%;" onclick="klikHotspot('bank')">??<div style="font-size:11px; font-weight:700;">Bank (Deposito)</div></button>
+            <button class="hotspot-btn" id="spot-bursa" style="top:24%; left:52%;" onclick="klikHotspot('bursa')">??<div style="font-size:11px; font-weight:700;">Bursa (Saham &amp; RD)</div></button>
+            <button class="hotspot-btn" id="spot-emas" style="top:30%; left:83%;" onclick="klikHotspot('emas')">??<div style="font-size:11px; font-weight:700;">Toko Emas</div></button>
+            <button class="hotspot-btn" id="spot-properti" style="top:72%; left:26%;" onclick="klikHotspot('properti')">??<div style="font-size:11px; font-weight:700;">Kantor Properti</div></button>
+            <button class="hotspot-btn" id="spot-sbn" style="top:72%; left:76%;" onclick="klikHotspot('sbn')">???<div style="font-size:11px; font-weight:700;">Kantor SBN</div></button>
+          </div>
+          <div style="background:#f8fafc; border:1px solid var(--border); border-radius:13px; padding:12px; display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <span class="badge-tag" id="spot-count">Dikunjungi: 0/5</span>
+              <h4 id="spot-title" style="font-size:14px; color:var(--primary-dark); margin:4px 0;">Ketuk Bangunan di Peta</h4>
+              <p id="spot-desc" style="font-size:12px; line-height:1.45;">Klik setiap bangunan untuk membaca ciri dan cara kerja instrumen investasinya.</p>
+            </div>
+            <div id="pos2-quiz" style="display:none; border-top:1px dashed #94a3b8; padding-top:8px;">
+              <p style="font-size:11.5px; font-weight:700; margin-bottom:5px;">Instrumen yang dikelola Manajer Investasi dari dana kolektif:</p>
+              <div style="display:flex; gap:6px;">
+                <select id="pos2-ans" class="input-ctrl" style="padding:5px; font-size:12px;">
+                  <option value="">-- Pilih --</option>
+                  <option value="deposito">Deposito</option>
+                  <option value="reksadana">Reksa Dana</option>
+                  <option value="properti">Properti</option>
+                </select>
+                <button class="btn btn-primary" onclick="cekPos2()">Kirim</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- POS 3: TIMBANGAN RISIKO DAN CUAN (MATCHING + SLIDER) -->
+    <section id="screen-pos3" class="screen">
+      <div class="panel" style="height:100%; display:flex; flex-direction:column;">
+        <div class="pos-header">
+          <div>
+            <span class="badge-tag">POS 3 · MATCHING &amp; SLIDER</span>
+            <h3 style="font-size:15.5px;">?? Timbangan Risiko dan Cuan</h3>
+          </div>
+          <button class="btn btn-outline" onclick="gantiLayar('screen-map')">? Peta</button>
+        </div>
+        <div class="split-2">
+          <div>
+            <p style="font-size:12px; font-weight:700; margin-bottom:6px;">Pasangkan Instrumen dengan Karakternya:</p>
+            <div class="match-row">
+              <strong>Deposito / Pasar Uang</strong>
+              <select id="m-1" class="input-ctrl" style="padding:4px; font-size:11.5px;">
+                <option value="">-- Pilih --</option>
+                <option value="likuid">Risiko rendah &amp; mudah dicairkan</option>
+                <option value="tinggi">Potensi untung tinggi &amp; fluktuatif</option>
+                <option value="lambat">Butuh waktu jual &amp; modal besar</option>
+                <option value="negara">Diterbitkan &amp; dijamin negara</option>
+              </select>
+            </div>
+            <div class="match-row">
+              <strong>Saham</strong>
+              <select id="m-2" class="input-ctrl" style="padding:4px; font-size:11.5px;">
+                <option value="">-- Pilih --</option>
+                <option value="likuid">Risiko rendah &amp; mudah dicairkan</option>
+                <option value="tinggi">Potensi untung tinggi &amp; fluktuatif</option>
+                <option value="lambat">Butuh waktu jual &amp; modal besar</option>
+                <option value="negara">Diterbitkan &amp; dijamin negara</option>
+              </select>
+            </div>
+            <div class="match-row">
+              <strong>Properti</strong>
+              <select id="m-3" class="input-ctrl" style="padding:4px; font-size:11.5px;">
+                <option value="">-- Pilih --</option>
+                <option value="likuid">Risiko rendah &amp; mudah dicairkan</option>
+                <option value="tinggi">Potensi untung tinggi &amp; fluktuatif</option>
+                <option value="lambat">Butuh waktu jual &amp; modal besar</option>
+                <option value="negara">Diterbitkan &amp; dijamin negara</option>
+              </select>
+            </div>
+            <div class="match-row">
+              <strong>SBN / Obligasi</strong>
+              <select id="m-4" class="input-ctrl" style="padding:4px; font-size:11.5px;">
+                <option value="">-- Pilih --</option>
+                <option value="likuid">Risiko rendah &amp; mudah dicairkan</option>
+                <option value="tinggi">Potensi untung tinggi &amp; fluktuatif</option>
+                <option value="lambat">Butuh waktu jual &amp; modal besar</option>
+                <option value="negara">Diterbitkan &amp; dijamin negara</option>
+              </select>
+            </div>
+          </div>
+          <div class="panel" style="background:#f8fafc; display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <p style="font-size:12px; font-weight:700; margin-bottom:4px;">Slider Risiko &amp; Imbal Hasil (Geser hingga &ge; 80%):</p>
+              <input type="range" id="risk-slider" min="10" max="100" value="25" style="width:100%;" oninput="geserRisiko(this.value)" />
+              <div id="risk-info" style="background:#fff; border:1px solid var(--border); border-radius:9px; padding:8px; margin-top:8px; font-size:12px;">
+                Tingkat Risiko 25%: Risiko rendah, potensi imbal hasil bertahap.
+              </div>
+            </div>
+            <button class="btn btn-primary" onclick="cekPos3()">? Konfirmasi Pos 3</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- POS 4: RACIK PORTOFOLIO SI BIJAK (SIMULASI DIVERSIFIKASI) -->
+    <section id="screen-pos4" class="screen">
+      <div class="panel" style="height:100%; display:flex; flex-direction:column;">
+        <div class="pos-header">
+          <div>
+            <span class="badge-tag">POS 4 · SIMULASI DIVERSIFIKASI (RP10.000.000)</span>
+            <h3 style="font-size:15.5px;">?? Racik Portofolio Si Bijak</h3>
+          </div>
+          <button class="btn btn-outline" onclick="gantiLayar('screen-map')">? Peta</button>
+        </div>
+        <div class="split-2">
+          <div>
+            <p style="font-size:11.5px; color:var(--text-muted); margin-bottom:6px;">Sebar total 100% modal ke minimal 3 instrumen (maksimal 60% per instrumen):</p>
+            <div class="slider-card">
+              <div style="display:flex; justify-content:space-between; font-weight:700;"><span>?? Deposito</span><span id="lbl-a1">40%</span></div>
+              <input type="range" id="alok-1" min="0" max="100" step="10" value="40" style="width:100%;" oninput="hitungAlokasi()" />
+            </div>
+            <div class="slider-card">
+              <div style="display:flex; justify-content:space-between; font-weight:700;"><span>?? Emas</span><span id="lbl-a2">30%</span></div>
+              <input type="range" id="alok-2" min="0" max="100" step="10" value="30" style="width:100%;" oninput="hitungAlokasi()" />
+            </div>
+            <div class="slider-card">
+              <div style="display:flex; justify-content:space-between; font-weight:700;"><span>?? Saham &amp; Reksa Dana</span><span id="lbl-a3">30%</span></div>
+              <input type="range" id="alok-3" min="0" max="100" step="10" value="30" style="width:100%;" oninput="hitungAlokasi()" />
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong id="lbl-total" style="font-size:12.5px; color:var(--success);">Total: 100%</strong>
+              <button class="btn btn-primary" onclick="simulasiPortofolio()">?? Simulasikan</button>
+            </div>
+          </div>
+          <div class="sim-console">
+            <div>
+              <strong style="color:#fde68a;">Hasil Simulasi Ilustrasi (2 Tahun)</strong>
+              <p id="sim-text" style="margin-top:6px; color:#cbd5e1; line-height:1.45;">
+                Klik <strong>Simulasikan</strong> untuk menguji efek peristiwa acak (harga emas naik, saham sempat turun, dan bunga berubah) terhadap dana terdiversifikasi dibanding satu instrumen saja.
+              </p>
+            </div>
+            <div id="sim-result" style="display:none; background:rgba(255,255,255,0.1); padding:9px; border-radius:9px;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- POS 5: WASPADA JEBAKAN CUAN (QUESTION SET 2L & OJK) -->
+    <section id="screen-pos5" class="screen">
+      <div class="panel" style="height:100%; display:flex; flex-direction:column; justify-content:space-between;">
+        <div class="pos-header">
+          <div>
+            <span class="badge-tag">POS 5 · PRINSIP 2L (LEGAL &amp; LOGIS) + OJK</span>
+            <h3 style="font-size:15.5px;">??? Waspada Jebakan Cuan (<span id="pos5-step">1/3</span>)</h3>
+          </div>
+          <button class="btn btn-outline" onclick="gantiLayar('screen-map')">? Peta</button>
+        </div>
+        <div style="background:#f8fafc; border:1px solid var(--border); border-radius:14px; padding:14px; flex:1; display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <h4 id="q5-title" style="font-size:15px; margin-bottom:6px;"></h4>
+            <p id="q5-body" style="font-size:13px; line-height:1.5;"></p>
+          </div>
+          <div class="options-3" id="q5-options"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LAYAR PENUTUP: POHON BERBUAH, LENCANA, AKURASI, REFLEKSI & SPREADSHEET -->
+    <section id="screen-end" class="screen">
+      <div class="split-2">
+        <div class="panel" style="display:flex; flex-direction:column; justify-content:space-between; text-align:center;">
+          <div>
+            <span class="badge-tag">POHON MIMPI BERBUAH · LAPTOP TERBELI ??</span>
+            <div id="end-icon" style="font-size:42px;">??</div>
+            <h2 id="end-badge" style="font-size:19px; color:var(--primary-dark);"></h2>
+            <p id="end-student" style="font-size:12px; color:var(--text-muted);"></p>
+            <div class="summary-3">
+              <div class="kpi-box"><strong id="end-score">0</strong><span>Poin Cuan Bijak</span></div>
+              <div class="kpi-box"><strong id="end-acc">100%</strong><span>Akurasi</span></div>
+              <div class="kpi-box"><strong id="end-stars">0/15</strong><span>Total Bintang</span></div>
+            </div>
+            <div id="end-detail" style="text-align:left; font-size:11px; background:#f8fafc; padding:8px; border-radius:9px; border:1px solid var(--border);"></div>
+          </div>
+          <div style="display:flex; gap:8px; margin-top:8px;">
+            <button class="btn btn-outline" style="flex:1; font-size:11.5px;" onclick="downloadCSV()">?? Unduh CSV</button>
+            <button class="btn btn-outline" style="flex:1; font-size:11.5px;" onclick="location.reload()">?? Main Ulang</button>
+          </div>
+        </div>
+
+        <div class="panel" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <h3 style="font-size:15.5px; color:var(--primary-dark); margin-bottom:6px;">?? Refleksi Akhir Investor Muda</h3>
+            <p style="font-size:12px; background:#fffbeb; border:1px solid #fcd34d; padding:8px; border-radius:10px; margin-bottom:8px; line-height:1.45;">
+              "Jika kamu punya uang <strong>Rp1.000.000</strong> hari ini, apa tujuan keuanganmu dan instrumen apa yang kamu pilih? Mengapa?"
+            </p>
+            <textarea id="inp-refleksi" class="input-ctrl" style="height:82px; resize:none;" placeholder="Tuliskan tujuan keuangan, instrumen pilihan, dan alasanmu..."></textarea>
+          </div>
+          <div>
+            <button class="btn btn-primary" style="width:100%; padding:10px;" onclick="kirimRekapAkhir()">
+              ?? Kirim Identitas &amp; Skor ke Google Spreadsheet
+            </button>
+            <div style="margin-top:6px;">
+              <span class="sync-badge" id="badge-akhir">? Menunggu pengiriman akhir</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODAL UMPAN BALIK SI BIJAK -->
+    <div id="modal-overlay">
+      <div class="modal-box" id="modal-card">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+          <span style="font-size:34px;">??</span>
+          <div>
+            <span class="badge-tag" id="modal-tag">SI BIJAK</span>
+            <h4 id="modal-title" style="font-size:15px;"></h4>
+          </div>
+        </div>
+        <p id="modal-msg" style="font-size:12.5px; line-height:1.5; margin-bottom:12px;"></p>
+        <div style="text-align:right;">
+          <button class="btn btn-primary" onclick="tutupModal()">Lanjutkan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       TEMPEL URL WEB APP GOOGLE APPS SCRIPT ANDA DI BAWAH INI (BERAKHIRAN /exec)
+       ========================================================================= */
+    const GOOGLE_SHEETS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbyBjBsTCPWi9fL8yePX-frk2hu8C1uMjlWvs4MW5sJ5XpjNDLQIlAYovJHBhfvlYk7low/exec";
+
+    const game = {
+      siswa: { nama: "", kelas: "", absen: "" },
+      poin: 0,
+      nyawa: 5,
+      benar: 0,
+      salah: 0,
+      audio: true,
+      pos: {
+        1: { open: true, done: false, stars: 0, wrong: 0 },
+        2: { open: false, done: false, stars: 0, wrong: 0 },
+        3: { open: false, done: false, stars: 0, wrong: 0 },
+        4: { open: false, done: false, stars: 0, wrong: 0 },
+        5: { open: false, done: false, stars: 0, wrong: 0 }
+      },
+      visitedSpots: new Set(),
+      sliderReached: false,
+      pos5Idx: 0
+    };
+
+    /* Efek Suara Offline Menggunakan Web Audio API */
+    let audioCtx = null;
+    function playTone(type) {
+      if (!game.audio) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        if (type === "ok") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(523, now);
+          osc.frequency.setValueAtTime(784, now + 0.12);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+          osc.start(now); osc.stop(now + 0.32);
+        } else if (type === "err") {
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.linearRampToValueAtTime(140, now + 0.25);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+          osc.start(now); osc.stop(now + 0.26);
+        } else {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(560, now);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          osc.start(now); osc.stop(now + 0.08);
+        }
+      } catch (e) {}
+    }
+
+    function toggleAudio() {
+      game.audio = !game.audio;
+      document.getElementById("btn-audio").textContent = game.audio ? "?? Suara" : "?? Bisu";
+      playTone("tap");
+    }
+
+    function getAkurasi() {
+      const total = game.benar + game.salah;
+      return total === 0 ? 100 : Math.round((game.benar / total) * 100);
+    }
+
+    function refreshHUD() {
+      document.getElementById("hud-poin").textContent = game.poin;
+      document.getElementById("hud-nyawa").textContent = game.nyawa;
+      document.getElementById("hud-akurasi").textContent = getAkurasi() + "%";
+    }
+
+    function addScore(pts) {
+      game.benar++;
+      game.poin += pts;
+      refreshHUD();
+      playTone("ok");
+    }
+
+    function applyPenalty(posNum, title, desc) {
+      game.salah++;
+      if (game.pos[posNum]) game.pos[posNum].wrong++;
+      if (game.nyawa > 0) game.nyawa--;
+      game.poin = Math.max(0, game.poin - 25);
+      refreshHUD();
+      playTone("err");
+
+      const frame = document.getElementById("app-canvas");
+      frame.classList.remove("shake-anim");
+      void frame.offsetWidth;
+      frame.classList.add("shake-anim");
+
+      showModal("error", "PENALTI (-25 POIN · -1 ??)", title, `${desc}\n\nSisa kesempatan: ${game.nyawa}/5. Silakan perbaiki jawabanmu.`);
+    }
+
+    function showModal(type, tag, title, msg) {
+      document.getElementById("modal-card").className = "modal-box " + type;
+      document.getElementById("modal-tag").textContent = tag;
+      document.getElementById("modal-title").textContent = title;
+      document.getElementById("modal-msg").innerText = msg;
+      document.getElementById("modal-overlay").classList.add("show");
+    }
+
+    function tutupModal() {
+      playTone("tap");
+      document.getElementById("modal-overlay").classList.remove("show");
+    }
+
+    function gantiLayar(id) {
+      playTone("tap");
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      if (id === "screen-map") renderPeta();
+    }
+
+    function getLencana() {
+      const acc = getAkurasi();
+      if (game.poin >= 620 && acc >= 85) return { icon: "????", name: "Investor Bijak" };
+      if (game.poin >= 420 && acc >= 65) return { icon: "????", name: "Investor Cerdas" };
+      return { icon: "????", name: "Investor Pemula" };
+    }
+
+    async function sendToSheets(statusLabel, refleksiText = "-") {
+      const badge = getLencana();
+      const starsSum = Object.values(game.pos).reduce((a, b) => a + b.stars, 0);
+      const payload = {
+        waktu: new Date().toLocaleString("id-ID"),
+        status: statusLabel,
+        nama: game.siswa.nama,
+        kelas: game.siswa.kelas,
+        absen: game.siswa.absen,
+        skor: game.poin,
+        akurasi: getAkurasi() + "%",
+        totalBintang: starsSum,
+        lencana: badge.name,
+        refleksi: refleksiText
+      };
+      localStorage.setItem("rekap_misi_investor_muda", JSON.stringify(payload));
+
+      if (!GOOGLE_SHEETS_WEBAPP_URL) return false;
+      try {
+        await fetch(GOOGLE_SHEETS_WEBAPP_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function mulaiMisi() {
+      const nama = document.getElementById("inp-nama").value.trim();
+      const kelas = document.getElementById("inp-kelas").value.trim();
+      const absen = document.getElementById("inp-absen").value.trim();
+      if (!nama || !kelas || !absen) {
+        playTone("err");
+        showModal("error", "DATA BELUM LENGKAP", "Isi Identitas Siswa", "Masukkan Nama Lengkap, Kelas, dan Nomor Absen sebelum memulai.");
+        return;
+      }
+      game.siswa = { nama, kelas, absen };
+      document.getElementById("hud-siswa").textContent = `?? ${nama} (${kelas})`;
+
+      const synced = await sendToSheets("MEMBUKA_MEDIA");
+      const badgePeta = document.getElementById("badge-peta");
+      if (synced) {
+        badgePeta.className = "sync-badge ok";
+        badgePeta.textContent = "? Pembukaan Tercatat di Sheets";
+      } else {
+        badgePeta.className = "sync-badge warn";
+        badgePeta.textContent = "?? Lokal (URL Sheets Kosong)";
+      }
+
+      initPos1();
+      initPos5();
+      gantiLayar("screen-map");
+    }
+
+    const daftarPos = [
+      { id: 1, icon: "??", title: "Pos 1: Peta Impian", sub: "Konsumsi, Menabung, Investasi & Inflasi", screen: "screen-pos1" },
+      { id: 2, icon: "???", title: "Pos 2: Jelajah Kota", sub: "Deposito, Saham, Reksa Dana, Emas, Properti, SBN", screen: "screen-pos2" },
+      { id: 3, icon: "??", title: "Pos 3: Timbangan Risiko", sub: "Risiko, Imbal Hasil & Likuiditas", screen: "screen-pos3" },
+      { id: 4, icon: "??", title: "Pos 4: Racik Portofolio", sub: "Simulasi Diversifikasi Rp10 Juta", screen: "screen-pos4" },
+      { id: 5, icon: "???", title: "Pos 5: Jebakan Cuan", sub: "Prinsip 2L (Legal & Logis) + OJK", screen: "screen-pos5" }
+    ];
+
+    function renderPeta() {
+      const grid = document.getElementById("grid-pos");
+      grid.innerHTML = "";
+      let doneCount = 0;
+
+      daftarPos.forEach(p => {
+        const st = game.pos[p.id];
+        if (st.done) doneCount++;
+        const card = document.createElement("div");
+        card.className = `pos-card ${st.done ? "done" : st.open ? "open" : "locked"}`;
+        const starStr = st.done ? "?".repeat(st.stars) + "?".repeat(3 - st.stars) : (st.open ? "?? Terbuka" : "?? Terkunci");
+        card.innerHTML = `
+          <div>
+            <div style="font-size:23px;">${p.icon}</div>
+            <div style="font-weight:800; font-size:13px; margin:3px 0;">${p.title}</div>
+            <div style="font-size:11px; color:var(--text-muted);">${p.sub}</div>
+          </div>
+          <div style="margin-top:6px; font-size:13px;">${starStr}</div>
+        `;
+        if (st.open) card.onclick = () => gantiLayar(p.screen);
+        grid.appendChild(card);
+      });
+
+      const leaves = document.getElementById("tree-leaves");
+      const fruits = document.getElementById("tree-fruits");
+      const status = document.getElementById("tree-status");
+      leaves.innerHTML = doneCount === 0
+        ? `<circle cx="110" cy="118" r="18" fill="#22c55e" />`
+        : `<circle cx="92" cy="110" r="28" fill="#16a34a" /><circle cx="128" cy="110" r="28" fill="#22c55e" /><circle cx="110" cy="88" r="28" fill="#4ade80" />`;
+      status.textContent = `Tahap ${doneCount}/5: ${doneCount === 5 ? "Pohon Mimpi Berbuah!" : "Pohon Tumbuh"}`;
+      if (doneCount === 5) {
+        fruits.setAttribute("opacity", "1");
+        document.getElementById("btn-selesai-misi").disabled = false;
+      }
+    }
+
+    function completePos(posNum, basePts, msg) {
+      const st = game.pos[posNum];
+      if (!st.done) {
+        st.done = true;
+        st.stars = st.wrong === 0 ? 3 : st.wrong === 1 ? 2 : 1;
+        addScore(basePts + st.stars * 20);
+        if (posNum < 5) game.pos[posNum + 1].open = true;
+      }
+      showModal("success", `POS ${posNum} SELESAI (${"?".repeat(st.stars)})`, "Kerja Bagus!", msg);
+      gantiLayar("screen-map");
+    }
+
+    /* POS 1 */
+    const pos1Cards = [
+      { id: "c1", text: "?? Jajan harian", kat: "konsumsi" },
+      { id: "c2", text: "?? Menyimpan di bank", kat: "menabung" },
+      { id: "c3", text: "?? Membeli reksa dana", kat: "investasi" },
+      { id: "c4", text: "?? Membeli emas", kat: "investasi" },
+      { id: "c5", text: "?? Belanja impulsif", kat: "konsumsi" }
+    ];
+    let pickedId = null;
+
+    function initPos1() {
+      const pool = document.getElementById("pos1-pool");
+      pool.innerHTML = "";
+      document.querySelectorAll(".drop-col").forEach(col => {
+        col.innerHTML = `<h4>${col.querySelector("h4").textContent}</h4>`;
+      });
+      pos1Cards.forEach(c => {
+        const el = document.createElement("div");
+        el.className = "drag-chip";
+        el.id = c.id;
+        el.draggable = true;
+        el.textContent = c.text;
+        el.ondragstart = e => e.dataTransfer.setData("text/plain", c.id);
+        el.onclick = e => {
+          e.stopPropagation();
+          playTone("tap");
+          document.querySelectorAll(".drag-chip").forEach(x => x.classList.remove("selected"));
+          pickedId = c.id;
+          el.classList.add("selected");
+        };
+        pool.appendChild(el);
+      });
+    }
+
+    function allowDrop(e) { e.preventDefault(); }
+    function dropCard(e, kat) { e.preventDefault(); moveCard(e.dataTransfer.getData("text/plain"), kat); }
+    function tapZone(kat) { if (pickedId) { moveCard(pickedId, kat); pickedId = null; } }
+    function moveCard(id, kat) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      playTone("tap");
+      el.classList.remove("selected");
+      if (kat === "pool") document.getElementById("pos1-pool").appendChild(el);
+      else document.querySelector(`.drop-col[data-kat="${kat}"]`).appendChild(el);
+    }
+
+    function cekPos1() {
+      const leftInPool = document.getElementById("pos1-pool").querySelectorAll(".drag-chip").length;
+      const tujuan = document.getElementById("pos1-tujuan").value;
+      if (leftInPool > 0 || !tujuan) {
+        showModal("error", "BELUM LENGKAP", "Lengkapi Kartu & Tujuan", "Masukkan semua kartu ke kolom dan pilih jangka waktu tujuan Kala.");
+        return;
+      }
+      const wrongCards = pos1Cards.filter(c => document.getElementById(c.id).parentElement.dataset.kat !== c.kat).length;
+      if (wrongCards > 0) {
+        applyPenalty(1, "Kelompok Kartu Belum Tepat", `Ada ${wrongCards} kartu yang belum sesuai antara konsumsi, menabung, dan investasi.`);
+        return;
+      }
+      if (tujuan !== "panjang") {
+        applyPenalty(1, "Jangka Waktu Kurang Tepat", "Target membeli laptop dalam 2 tahun tergolong jangka menengah–panjang yang memerlukan investasi agar nilai dana tidak tergerus inflasi.");
+        return;
+      }
+      completePos(1, 100, "Kamu membedakan konsumsi, menabung, dan investasi serta memahami dampak inflasi dengan tepat.");
+    }
+
+    /* POS 2 */
+    const spotDetails = {
+      bank: { t: "?? Bank — Deposito", d: "Simpanan berjangka dengan bunga/bagi hasil tetap dan jatuh tempo tertentu, berisiko rendah." },
+      bursa: { t: "?? Bursa — Saham & Reksa Dana", d: "Saham adalah bukti kepemilikan perusahaan (fluktuatif); Reksa Dana menghimpun dana masyarakat untuk dikelola Manajer Investasi." },
+      emas: { t: "?? Toko Emas", d: "Aset lindung nilai terhadap inflasi yang mudah diperjualbelikan untuk jangka menengah–panjang." },
+      properti: { t: "?? Kantor Properti", d: "Tanah atau bangunan bernilai jangka panjang dengan modal besar dan likuiditas relatif rendah." },
+      sbn: { t: "??? Kantor Pemerintah — SBN", d: "Surat Berharga Negara yang diterbitkan pemerintah dengan pembayaran kupon dan pokok dijamin negara." }
+    };
+
+    function klikHotspot(key) {
+      playTone("tap");
+      game.visitedSpots.add(key);
+      document.getElementById("spot-" + key).classList.add("visited");
+      document.getElementById("spot-title").textContent = spotDetails[key].t;
+      document.getElementById("spot-desc").textContent = spotDetails[key].d;
+      document.getElementById("spot-count").textContent = `Dikunjungi: ${game.visitedSpots.size}/5`;
+      if (game.visitedSpots.size === 5) document.getElementById("pos2-quiz").style.display = "block";
+    }
+
+    function cekPos2() {
+      if (document.getElementById("pos2-ans").value !== "reksadana") {
+        applyPenalty(2, "Jawaban Kurang Tepat", "Reksa Dana merupakan wadah penghimpunan dana masyarakat yang dikelola oleh Manajer Investasi.");
+        return;
+      }
+      completePos(2, 100, "Kamu telah menjelajahi kelima bangunan dan mengenali seluruh instrumen investasi.");
+    }
+
+    /* POS 3 */
+    function geserRisiko(val) {
+      const n = Number(val);
+      if (n >= 80) game.sliderReached = true;
+      document.getElementById("risk-info").textContent = n >= 80
+        ? `Tingkat Risiko ${n}% (Agresif): Potensi imbal hasil tinggi selalu sejalan dengan risiko tinggi.`
+        : `Tingkat Risiko ${n}%: Semakin tinggi potensi untung, semakin tinggi pula risikonya.`;
+    }
+
+    function cekPos3() {
+      const a = document.getElementById("m-1").value;
+      const b = document.getElementById("m-2").value;
+      const c = document.getElementById("m-3").value;
+      const d = document.getElementById("m-4").value;
+      if (!a || !b || !c || !d || !game.sliderReached) {
+        showModal("error", "BELUM LENGKAP", "Lengkapi Pencocokan & Slider", "Pasangkan ke-4 instrumen dan geser slider risiko hingga ? 80%.");
+        return;
+      }
+      if (a !== "likuid" || b !== "tinggi" || c !== "lambat" || d !== "negara") {
+        applyPenalty(3, "Pasangan Belum Sesuai", "Cek kembali karakter risiko, likuiditas, dan penjaminan tiap instrumen.");
+        return;
+      }
+      completePos(3, 120, "Tepat! Hubungan risiko, imbal hasil, dan likuiditas berhasil kamu pahami.");
+    }
+
+    /* POS 4 */
+    function hitungAlokasi() {
+      const x = Number(document.getElementById("alok-1").value);
+      const y = Number(document.getElementById("alok-2").value);
+      const z = Number(document.getElementById("alok-3").value);
+      const tot = x + y + z;
+      document.getElementById("lbl-a1").textContent = x + "%";
+      document.getElementById("lbl-a2").textContent = y + "%";
+      document.getElementById("lbl-a3").textContent = z + "%";
+      const lbl = document.getElementById("lbl-total");
+      lbl.textContent = "Total: " + tot + "%";
+      lbl.style.color = tot === 100 ? "var(--success)" : "var(--danger)";
+    }
+
+    function simulasiPortofolio() {
+      const x = Number(document.getElementById("alok-1").value);
+      const y = Number(document.getElementById("alok-2").value);
+      const z = Number(document.getElementById("alok-3").value);
+      const activeCount = [x, y, z].filter(n => n > 0).length;
+      if (x + y + z !== 100 || activeCount < 3 || Math.max(x, y, z) > 60) {
+        applyPenalty(4, "Diversifikasi Belum Seimbang", "Gunakan total 100%, bagi ke minimal 3 instrumen, dan maksimal 60% pada satu instrumen.");
+        return;
+      }
+      const finalVal = Math.round((x / 100) * 10000000 * 1.09 + (y / 100) * 10000000 * 1.22 + (z / 100) * 10000000 * 0.96);
+      document.getElementById("sim-text").textContent = "Ilustrasi peristiwa pasar 2 tahun: harga emas naik (+22%), bunga deposito +9%, dan saham sempat turun (-4%).";
+      const res = document.getElementById("sim-result");
+      res.style.display = "block";
+      res.innerHTML = `? Portofolio terdiversifikasi: <strong>Rp${finalVal.toLocaleString("id-ID")}</strong><br>? Jika 100% di saham turun: <strong>Rp9.600.000</strong>`;
+      completePos(4, 130, `Diversifikasi menjaga modal Kala tetap tumbuh menjadi Rp${finalVal.toLocaleString("id-ID")}.`);
+    }
+
+    /* POS 5 */
+    const pos5Questions = [
+      {
+        title: "Tawaran 'Untung 30% per Minggu Tanpa Risiko'",
+        body: "Sebuah akun media sosial menawarkan investasi dengan janji keuntungan pasti 30% setiap minggu tanpa risiko dan belum terdaftar di OJK.",
+        opts: [
+          { text: "?? Tolak (Melanggar Prinsip Legal & Logis)", ok: true, fb: "Benar! Janji keuntungan tinggi pasti tanpa risiko dan tanpa izin OJK adalah ciri investasi bodong." },
+          { text: "? Ikut karena untungnya cepat besar", ok: false, fb: "Imbal hasil tidak masuk akal tanpa risiko merupakan tanda bahaya investasi bodong." },
+          { text: "?? Ajak teman menyetor modal", ok: false, fb: "Menyebarkan tawaran tanpa izin OJK berisiko merugikan banyak orang." }
+        ]
+      },
+      {
+        title: "Skema Bonus Perekrutan Anggota",
+        body: "Aplikasi investasi menjanjikan bonus besar apabila peserta terus merekrut anggota baru untuk menyetor dana.",
+        opts: [
+          { text: "??? Tolak & Cek Legalitas di OJK", ok: true, fb: "Tepat! Skema yang bertumpu pada perekrutan anggota melanggar prinsip Legal dan Logis." },
+          { text: "?? Fokus mencari anggota baru", ok: false, fb: "Skema perekrutan berantai rentan merugikan peserta." },
+          { text: "?? Abaikan status izin OJK", ok: false, fb: "Prinsip Legal mewajibkan pengecekan izin resmi lembaga pengawas." }
+        ]
+      },
+      {
+        title: "Produk Keuangan Resmi Berizin OJK",
+        body: "Penawaran instrumen investasi yang terdaftar dan diawasi OJK dengan penjelasan risiko serta imbal hasil wajar sesuai pasar.",
+        opts: [
+          { text: "? Layak Dipertimbangkan (2L Terpenuhi)", ok: true, fb: "Sempurna! Memenuhi prinsip Legal (berizin & diawasi OJK) dan Logis (imbal hasil wajar)." },
+          { text: "?? Tolak karena tidak ada janji untung tetap", ok: false, fb: "Instrumen resmi memiliki imbal hasil wajar dan risiko yang dijelaskan terbuka." },
+          { text: "?? Transfer ke rekening pribadi oknum", ok: false, fb: "Investasi resmi tidak pernah meminta transfer ke rekening pribadi." }
+        ]
+      }
+    ];
+
+    function initPos5() {
+      game.pos5Idx = 0;
+      renderPos5();
+    }
+
+    function renderPos5() {
+      const q = pos5Questions[game.pos5Idx];
+      document.getElementById("pos5-step").textContent = `${game.pos5Idx + 1}/${pos5Questions.length}`;
+      document.getElementById("q5-title").textContent = q.title;
+      document.getElementById("q5-body").textContent = q.body;
+      const box = document.getElementById("q5-options");
+      box.innerHTML = "";
+      q.opts.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.className = "btn btn-outline";
+        btn.style.cssText = "height:100%; text-align:left; font-size:12px; padding:10px;";
+        btn.textContent = opt.text;
+        btn.onclick = () => {
+          if (!opt.ok) {
+            applyPenalty(5, "Waspada Jebakan Cuan!", opt.fb);
+            return;
+          }
+          addScore(40);
+          if (game.pos5Idx < pos5Questions.length - 1) {
+            game.pos5Idx++;
+            showModal("success", "ANALISIS 2L TEPAT", "Keputusan Bijak", opt.fb);
+            renderPos5();
+          } else {
+            completePos(5, 100, "Kamu berhasil melindungi Kala dengan prinsip 2L (Legal & Logis) serta peran OJK.");
+          }
+        };
+        box.appendChild(btn);
+      });
+    }
+
+    function bukaLayarAkhir() {
+      const badge = getLencana();
+      const starsSum = Object.values(game.pos).reduce((a, b) => a + b.stars, 0);
+      document.getElementById("end-icon").textContent = badge.icon;
+      document.getElementById("end-badge").textContent = badge.name;
+      document.getElementById("end-student").textContent = `${game.siswa.nama} · Kelas ${game.siswa.kelas} · Absen ${game.siswa.absen}`;
+      document.getElementById("end-score").textContent = game.poin;
+      document.getElementById("end-acc").textContent = getAkurasi() + "%";
+      document.getElementById("end-stars").textContent = `${starsSum}/15 ?`;
+      document.getElementById("end-detail").innerHTML = daftarPos.map(p =>
+        `${p.title}: ${"?".repeat(game.pos[p.id].stars)} (Salah: ${game.pos[p.id].wrong}x)`
+      ).join("<br>");
+      gantiLayar("screen-end");
+    }
+
+    async function kirimRekapAkhir() {
+      const ref = document.getElementById("inp-refleksi").value.trim();
+      if (ref.length < 10) {
+        showModal("error", "REFLEKSI BELUM DIISI", "Tuliskan Refleksimu", "Jawab pertanyaan refleksi mengenai uang Rp1.000.000 terlebih dahulu.");
+        return;
+      }
+      const ok = await sendToSheets("SELESAI_MISI", ref);
+      const badge = document.getElementById("badge-akhir");
+      if (ok) {
+        badge.className = "sync-badge ok";
+        badge.textContent = "? Identitas, Skor & Refleksi Terkirim ke Sheets";
+        showModal("success", "TERKIRIM", "Data Tersimpan", "Identitas, skor akhir, akurasi, lencana, dan refleksimu telah tercatat di Google Spreadsheet.");
+      } else {
+        badge.className = "sync-badge warn";
+        badge.textContent = "?? Tersimpan Lokal (Gunakan Unduh CSV / isi URL Sheets)";
+        showModal("success", "TERSIMPAN LOKAL", "Rekap Siap Diunduh", "Data tersimpan di perangkat. Kamu juga bisa menekan tombol Unduh CSV.");
+      }
+    }
+
+    function downloadCSV() {
+      const badge = getLencana();
+      const starsSum = Object.values(game.pos).reduce((a, b) => a + b.stars, 0);
+      const ref = (document.getElementById("inp-refleksi").value || "-").replace(/"/g, '""');
+      const csv = "Waktu,Nama,Kelas,Absen,Skor,Akurasi,Total Bintang,Lencana,Refleksi\n" +
+        `"${new Date().toLocaleString("id-ID")}","${game.siswa.nama}","${game.siswa.kelas}","${game.siswa.absen}",${game.poin},"${getAkurasi()}%",${starsSum},"${badge.name}","${ref}"`;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+      a.download = `Rekap_${game.siswa.nama || "Siswa"}.csv`;
+      a.click();
+    }
+  </script>
+</body>
+</html>
+  </body>
+</html>F
